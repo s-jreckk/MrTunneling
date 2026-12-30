@@ -1,11 +1,11 @@
 import psi4
-import qcelemental as qcel
-import numpy as np
 
-from examples.mueller_brown_driver import MuellerBrownRunner
+from examples.gek_driver import GekRunner
+from qcelemental.models.v2 import Molecule
 from pfxns import PsiRunner
 import mrtunneling
 
+import time
 """
     Example instanton computation for the CH4 + H ---> CH3 + H2 (doublet electronic state) reaction.
     Precomputed are the reactant and transition state (TS) optimized geometries.
@@ -14,6 +14,7 @@ import mrtunneling
     Exact Hessians are computed, and the rates determined.
 
 """
+
 
 # Define task driver
 pRun = PsiRunner()
@@ -33,7 +34,7 @@ H    -2.952318219425      0.250681309539      3.248772307704
 
 """
 
-r_qcmol = qcel.models.Molecule.from_data(r_molstr)
+r_qcmol = Molecule.from_data(r_molstr)
 r_E = pRun.energy(r_qcmol)
 r_G = pRun.gradient(r_qcmol)
 r_H = pRun.hessian(r_qcmol)
@@ -60,9 +61,9 @@ molstr = """
 x = -0.822
 y =  0.624
 z =  0
-mbstring = "O " + str(x*psi4.constants.bohr2angstroms) + " " + str(y*psi4.constants.bohr2angstroms) + " " + str(z*psi4.constants.bohr2angstroms)
+mbstring = "H " + str(x*psi4.constants.bohr2angstroms) + " " + str(y*psi4.constants.bohr2angstroms) + " " + str(z*psi4.constants.bohr2angstroms)
 
-qcmol = qcel.models.Molecule.from_data(molstr)
+qcmol = Molecule.from_data(molstr)
 E = pRun.energy(qcmol)
 G = pRun.gradient(qcmol)
 H = pRun.hessian(qcmol)
@@ -79,8 +80,8 @@ freqs, nmodes = mrtunneling.proc_Hess(qcmol, H)
 
 # Define plan for optimizing instanton
 opt_plan = {
-        "step_limit": 0.05,
-        "max_iter": 50,
+        "step_limit": 0.01,
+        "max_iter": 30,
         "grad_rms_convergence": 1e-6,
         "grad_max_convergence": 1e-6,
         "step_rms_convergence": 1e-6,
@@ -93,7 +94,14 @@ opt_plan = {
 I = mrtunneling.Instanton.initiate_from_TS(400.0, qcmol, H, 16, pRun, delta=0.1)
 # Or restart from directory "step_39"
 #I = mrtunneling.Instanton.restart("step_39", pRun, temp=400.0)
+
+start = time.perf_counter()
+
 I.optimize(opt_plan)
+
+end = time.perf_counter()
+
+print(end - start)
 
 # For final iteration, evaluate exact Hessians
 I.evaluate_all_beads(der_lvl=2)

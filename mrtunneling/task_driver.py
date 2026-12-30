@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 import numpy as np
-from qcelemental.models.molecule import Molecule
+from qcelemental.models.v2.molecule import Molecule
 
 class TaskDriver(ABC):
     def __init__(self):

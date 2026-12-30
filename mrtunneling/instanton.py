@@ -1,5 +1,7 @@
 from __future__ import annotations
 import pathlib
+
+import matplotlib.pyplot as plt
 import numpy as np
 from copy import deepcopy
 import re
@@ -41,6 +43,8 @@ class Instanton(RingPolymer):
         super().__init__(T, beads, task_driver)
         if align:
             self.align_beads()
+
+        self.rms = []
 
     def crossover_T(self) -> float:
         # Crossover temperature, don't run instantons above this temperature
@@ -95,6 +99,8 @@ class Instanton(RingPolymer):
             self.save_state(save_dir_prefix + f"step_{iter+self.restart_at}")
             converged = self.check_convergence(step, self.gradient())
             if converged:
+                plt.plot(self.rms)
+                plt.show()
                 print("Done")
                 return 0
         raise Exception("Max number of iterations reached without convergence!")
@@ -168,6 +174,7 @@ class Instanton(RingPolymer):
         n = self.beads[0].natoms * len(self.beads)
         step_norm = np.linalg.norm(step) / np.sqrt(n)
         grad_norm = np.linalg.norm(grad) / np.sqrt(n)
+        self.rms.append(grad_norm)
         max_step = np.max(np.abs(step))
         max_grad = np.max(np.abs(grad))
         rms_step_chk = step_norm < self.step_rms_convergence
@@ -216,6 +223,7 @@ class Instanton(RingPolymer):
             mol_i = TSmol.copy(update={"geometry": newgeom})
             geoms.append(mol_i)
         beads = [Bead(g) for g in geoms]
+        print(geoms)
         return cls(freqs[0], T, beads, task_driver, align=True)
 
     def save_state(self, dirname:str) -> None:
